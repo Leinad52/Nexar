@@ -1,6 +1,6 @@
-# Nexar
+# CarvoT
 
-Nexar e um sistema Django para consultar modelos de veiculos e exibir pecas compativeis cadastradas no catalogo. Ele tambem oferece um painel interno para cadastrar pecas, categorias, modelos, importar produtos de XML/CSV e criar vinculos de aplicacao por busca, PDF ou planilha.
+CarvoT e um sistema Django para consultar modelos de veiculos e exibir pecas compativeis cadastradas no catalogo. Ele tambem oferece um painel interno para cadastrar pecas, categorias, modelos, importar produtos de XML/CSV e criar vinculos de aplicacao por busca, PDF ou planilha.
 
 ## O que esta pronto
 
@@ -121,7 +121,7 @@ Principais telas do painel:
 5. Cadastre uma peca em "Nova peca".
 6. No cadastro da peca, marque os modelos compativeis.
 
-Na pagina publica, pesquise pelo modelo do carro, por exemplo `Voyage 2020`, escolha o resultado exato e o Nexar exibira as pecas vinculadas ao modelo selecionado.
+Na pagina publica, pesquise pelo modelo do carro, por exemplo `Voyage 2020`, escolha o resultado exato e o CarvoT exibira as pecas vinculadas ao modelo selecionado.
 
 ## Vinculo em massa
 
@@ -138,7 +138,7 @@ Se marcar "Substituir vinculos existentes desta peca", os vinculos antigos da pe
 
 No painel, use "Importar pecas" para enviar um ou mais arquivos XML de NF-e ou CSV de uma vez.
 
-O Nexar importa somente os itens da nota em `det > prod`, ignorando dados de emitente, destinatario, CNPJ, impostos e cobranca.
+O CarvoT importa somente os itens da nota em `det > prod`, ignorando dados de emitente, destinatario, CNPJ, impostos e cobranca.
 
 Campos aproveitados do XML:
 
@@ -151,11 +151,11 @@ Campos aproveitados do XML:
 - `vUnCom`: ultimo custo unitario.
 - `vProd`: ultimo total comprado.
 
-O codigo que aparece antes do hifen em `xProd`, como `PD60` ou `LX4894`, fica guardado nas observacoes como referencia/modelo do produto. O codigo principal usado pelo Nexar passa a ser o `cProd`, como `124285`.
+O codigo que aparece antes do hifen em `xProd`, como `PD60` ou `LX4894`, fica guardado nas observacoes como referencia/modelo do produto. O codigo principal usado pelo CarvoT passa a ser o `cProd`, como `124285`.
 
 Se uma peca com o mesmo codigo ja existir, ela sera atualizada. Se nao existir, sera criada. O importador tambem tenta reconhecer pecas existentes por EAN ou pelo codigo de referencia salvo anteriormente.
 
-Para CSV, o Nexar tenta reconhecer colunas comuns, como:
+Para CSV, o CarvoT tenta reconhecer colunas comuns, como:
 
 - `codigo`, `cod`, `referencia`, `sku`
 - `nome`, `descricao`, `produto`
@@ -308,9 +308,9 @@ Fonte da API FIPE: https://deividfortuna.github.io/fipe/
 
 ## Acessando por outros dispositivos na mesma rede
 
-Para acessar o Nexar em celulares, notebooks ou outros computadores da mesma rede, deixe o computador principal ligado e rode o servidor aceitando conexoes externas.
+Para acessar o CarvoT em celulares, notebooks ou outros computadores da mesma rede, deixe o computador principal ligado e rode o servidor aceitando conexoes externas.
 
-1. Descubra o IP do computador que vai hospedar o Nexar:
+1. Descubra o IP do computador que vai hospedar o CarvoT:
 
 ```powershell
 ipconfig
@@ -351,7 +351,7 @@ Use `http`, nao `https`.
 5. Se nao abrir, libere a porta 8000 no firewall do computador host. No PowerShell como administrador:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Nexar Django 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "CarvoT Django 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private
 ```
 
 Para testar a conexao em outro computador:

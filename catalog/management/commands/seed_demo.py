@@ -4,7 +4,7 @@ from catalog.models import Category, Part, Vehicle
 
 
 class Command(BaseCommand):
-    help = 'Cria veiculos e pecas de exemplo para testar o Nexar.'
+    help = 'Cria veiculos e pecas de exemplo para testar o CarvoT.'
 
     def handle(self, *args, **options):
         categories = {

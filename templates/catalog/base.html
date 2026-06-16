@@ -4,13 +4,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Nexar</title>
+    <title>CarvoT</title>
     <link rel="stylesheet" href="{% static 'catalog/styles.css' %}">
+    <script>
+      const savedTheme = localStorage.getItem('carvot-theme') || 'carvot';
+      document.documentElement.dataset.theme = savedTheme;
+    </script>
   </head>
   <body>
     <main class="shell">
       <nav class="topbar">
-        <a class="brand" href="{% url 'home' %}">Nexar</a>
+        <a class="brand" href="{% url 'home' %}">CarvoT</a>
         <div class="nav-actions">
           <a href="{% url 'staff_dashboard' %}">Painel</a>
           {% if request.session.staff_unlocked %}
@@ -29,5 +33,59 @@
 
       {% block content %}{% endblock %}
     </main>
+
+    <dialog class="theme-dialog" data-theme-dialog aria-labelledby="theme-dialog-title">
+      <form method="dialog" class="theme-panel">
+        <div class="section-title">
+          <div>
+            <span class="eyebrow">Aparencia</span>
+            <h2 id="theme-dialog-title">Mudar tema</h2>
+          </div>
+          <button class="button ghost theme-close" type="submit">Fechar</button>
+        </div>
+        <div class="theme-options">
+          <button class="theme-option" type="button" data-theme-choice="carvot">
+            <span class="theme-swatch carvot-swatch"></span>
+            <strong>CarvoT</strong>
+            <small>Vermelho pastel, preto, branco e verde.</small>
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="nexar">
+            <span class="theme-swatch nexar-swatch"></span>
+            <strong>Tema antigo</strong>
+            <small>Paleta verde clara original.</small>
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <script>
+      const themeDialog = document.querySelector('[data-theme-dialog]');
+      const themeOpeners = document.querySelectorAll('[data-theme-open]');
+      const themeChoices = document.querySelectorAll('[data-theme-choice]');
+
+      function setTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        localStorage.setItem('carvot-theme', theme);
+        themeChoices.forEach((choice) => {
+          choice.classList.toggle('is-active', choice.dataset.themeChoice === theme);
+        });
+      }
+
+      themeOpeners.forEach((opener) => {
+        opener.addEventListener('click', () => {
+          setTheme(localStorage.getItem('carvot-theme') || 'carvot');
+          themeDialog.showModal();
+        });
+      });
+
+      themeChoices.forEach((choice) => {
+        choice.addEventListener('click', () => {
+          setTheme(choice.dataset.themeChoice);
+          themeDialog.close();
+        });
+      });
+
+      setTheme(savedTheme);
+    </script>
   </body>
 </html>
