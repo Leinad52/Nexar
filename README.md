@@ -14,7 +14,9 @@ CarvoT e um sistema Django para consultar modelos de veiculos e exibir pecas com
 - Vinculo em massa por linhas de busca.
 - Vinculo de pecas por tabelas de aplicacao em PDF com texto extraivel, XLSX ou XLSM, com pre-visualizacao antes de aplicar.
 - Tela interna para localizar codigos de produtos por nome, marca, categoria, EAN, NCM ou observacao.
-- Painel protegido por senha especial em sessao.
+- Painel protegido por senha especial em sessao com redirecionamento inteligente.
+- Interface moderna com 4 temas visuais dinâmicos selecionáveis em tempo real.
+- Atalhos rápidos interativos na Home Page com card flutuante premium e aura de neon rotativo.
 - Importacao automatizada de modelos pela API FIPE DeividFortuna/Parallelum.
 - Testes automatizados para busca, filtro de pecas, vinculo em massa e importacao de aplicacoes em PDF.
 
@@ -111,6 +113,17 @@ Principais telas do painel:
 - `/painel/pecas/importar-xml/`: importacao de pecas por XML ou CSV.
 - `/painel/compatibilidades/pdf/`: vinculo de pecas por PDF, XLSX ou XLSM.
 - `/painel/pecas/importar-pdf/`: tela preparada para importacao futura de catalogos de pecas em PDF.
+
+## Personalização e Temas
+
+O CarvoT conta com suporte a temas visuais dinâmicos para se adequar ao seu estilo de uso. Eles podem ser selecionados a qualquer momento através do menu **"Mudar tema"** no painel administrativo:
+
+1. **CarvoT (Creme)**: O tema padrão, com visual clássico e luxuoso em tons quentes de creme e marfim sobre um plano de fundo do Porsche 911 vermelho. É confortável e refinado.
+2. **CarvoT Prata**: Um visual moderno e esportivo em cinza metálico/aço escovado. Apresenta uma imagem de fundo de uma Ferrari vermelha com um efeito de reflexo/degradê esbranquiçado no canto superior esquerdo.
+3. **CarvoT Carbono (Modo Escuro)**: Um tema escuro completo com painéis translúcidos em preto carbono e texto claro sobre um plano de fundo noturno com lanternas de neon. Ideal para ambientes de baixa luminosidade.
+4. **Tema antigo (Nexar)**: O visual verde-claro clássico original da primeira versão do projeto.
+
+A logo do cabeçalho e os ícones de amostra do menu adaptam-se automaticamente ao tema selecionado para manter a harmonia visual.
 
 ## Como cadastrar pecas e compatibilidades
 

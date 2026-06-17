@@ -5,7 +5,8 @@ from dataclasses import dataclass
 from django.db.models import Q
 from openpyxl import load_workbook
 
-from .models import Part, Vehicle
+from .models import Part
+from .services import search_vehicles_queryset
 
 
 @dataclass
@@ -351,22 +352,6 @@ def get_year_range(row, mapping):
 def parse_year(value):
     match = re.search(r'(?:19|20)\d{2}', str(value))
     return int(match.group(0)) if match else None
-
-
-def search_vehicles_queryset(query):
-    terms = [term for term in re.split(r'\s+', query) if term]
-    vehicles = Vehicle.objects.all()
-    for term in terms:
-        vehicles = vehicles.filter(
-            Q(brand__icontains=term)
-            | Q(model__icontains=term)
-            | Q(version__icontains=term)
-            | Q(year__icontains=term)
-            | Q(engine__icontains=term)
-            | Q(fuel__icontains=term)
-            | Q(fipe_code__icontains=term)
-        )
-    return vehicles
 
 
 def first_matching_header(headers, candidates):

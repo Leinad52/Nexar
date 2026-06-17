@@ -2,20 +2,33 @@
 
 {% block content %}
   <section class="hero">
-    <div>
-      <span class="eyebrow">Busca por modelo</span>
-      <h1>Encontre o carro e veja as pecas compativeis.</h1>
-      <p>Pesquise por marca, modelo, versao ou ano. Depois selecione o carro exato para carregar as pecas vinculadas no catalogo CarvoT.</p>
+    <div class="hero-left">
+      <span class="eyebrow">CATÁLOGO INTELIGENTE DE AUTOPEÇAS</span>
+      <h1>Conectando veículos às peças corretas de forma inteligente.</h1>
+      <p>Encontre peças compatíveis instantaneamente por marca, modelo ou ano. Uma solução completa para importar notas fiscais (XML/CSV), localizar códigos e vincular tabelas de aplicação (PDF/Excel) em lote.</p>
     </div>
 
-    <form class="plate-card" method="get">
-      {{ form.q.label_tag }}
-      <div class="search-row">
-        {{ form.q }}
-        <button type="submit">Buscar</button>
+    <div class="hero-right">
+      <div class="animated-shortcut-card">
+        <div class="card-inner">
+          <span class="eyebrow">Painel</span>
+          <h3>Acesso Rápido</h3>
+          <div class="shortcut-buttons">
+            <a class="button" href="{% url 'product_code_search' %}">Códigos de produtos</a>
+            <a class="button ghost" href="{% url 'import_parts_xml' %}">Importar peças via XML</a>
+          </div>
+        </div>
       </div>
-      <small>Exemplos: Voyage 2020, Onix LT, Corolla 2018</small>
-    </form>
+
+      <form class="plate-card" method="get">
+        {{ form.q.label_tag }}
+        <div class="search-row">
+          {{ form.q }}
+          <button type="submit">Buscar</button>
+        </div>
+        <small>Exemplos: Voyage 2020, Onix LT, Corolla 2018</small>
+      </form>
+    </div>
   </section>
 
   {% if vehicles %}

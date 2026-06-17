@@ -1,5 +1,3 @@
-import re
-
 from django.conf import settings
 from django.contrib import messages
 from django.db.models import Q
@@ -18,6 +16,7 @@ from .forms import (
     XmlImportForm,
 )
 from .models import Category, Part, Vehicle
+from .services import search_vehicles, search_vehicles_queryset
 from .xml_importer import XmlImportResult, import_parts_file
 
 
@@ -44,26 +43,6 @@ def home(request):
     )
 
 
-def search_vehicles(query):
-    return search_vehicles_queryset(query)[:80]
-
-
-def search_vehicles_queryset(query):
-    terms = [term for term in re.split(r'\s+', query) if term]
-    vehicles = Vehicle.objects.all()
-    for term in terms:
-        vehicles = vehicles.filter(
-            Q(brand__icontains=term)
-            | Q(model__icontains=term)
-            | Q(version__icontains=term)
-            | Q(year__icontains=term)
-            | Q(engine__icontains=term)
-            | Q(fuel__icontains=term)
-            | Q(fipe_code__icontains=term)
-        )
-    return vehicles
-
-
 def staff_login(request):
     if request.session.get('staff_unlocked'):
         return redirect('staff_dashboard')
@@ -73,6 +52,9 @@ def staff_login(request):
         if form.cleaned_data['password'] == settings.NEXAR_STAFF_PASSWORD:
             request.session['staff_unlocked'] = True
             messages.success(request, 'Painel liberado.')
+            next_url = request.GET.get('next', '')
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect('staff_dashboard')
         messages.error(request, 'Senha incorreta.')
 

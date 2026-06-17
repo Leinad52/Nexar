@@ -14,7 +14,9 @@
   <body>
     <main class="shell">
       <nav class="topbar">
-        <a class="brand" href="{% url 'home' %}">CarvoT</a>
+        <a class="brand" href="{% url 'home' %}" aria-label="CarvoT">
+          <img src="{% static 'imgs/logo_carvot.png' %}" alt="CarvoT" style="height: 60px; width: auto;">
+        </a>
         <div class="nav-actions">
           <a href="{% url 'staff_dashboard' %}">Painel</a>
           {% if request.session.staff_unlocked %}
@@ -47,7 +49,17 @@
           <button class="theme-option" type="button" data-theme-choice="carvot">
             <span class="theme-swatch carvot-swatch"></span>
             <strong>CarvoT</strong>
-            <small>Vermelho pastel, preto, branco e verde.</small>
+            <small>Vermelho principal, preto e creme.</small>
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="silver">
+            <span class="theme-swatch silver-swatch"></span>
+            <strong>CarvoT Prata</strong>
+            <small>Vermelho principal, preto e cinza metálico.</small>
+          </button>
+          <button class="theme-option" type="button" data-theme-choice="carbon">
+            <span class="theme-swatch carbon-swatch"></span>
+            <strong>CarvoT Carbono</strong>
+            <small>Vermelho principal e painéis escuros carbono.</small>
           </button>
           <button class="theme-option" type="button" data-theme-choice="nexar">
             <span class="theme-swatch nexar-swatch"></span>
