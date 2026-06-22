@@ -26,7 +26,7 @@ class ApplicationImportResult:
 PART_HEADERS = {'codigo', 'cod', 'referencia', 'ref', 'sku', 'produto', 'peca', 'codigo peca', 'codigo produto', 'ref peca'}
 BRAND_HEADERS = {'marca veiculo', 'montadora', 'fabricante veiculo', 'fabricante', 'marca'}
 MODEL_HEADERS = {'modelo', 'veiculo', 'carro', 'aplicacao'}
-VERSION_HEADERS = {'versao', 'descricao veiculo', 'descricao modelo'}
+VERSION_HEADERS = {'versao', 'descricao veiculo', 'descricao modelo', 'descricao'}
 YEAR_HEADERS = {'ano', 'anos', 'ano modelo'}
 YEAR_START_HEADERS = {'ano inicial', 'inicio', 'de', 'ano de', 'ano ini'}
 YEAR_END_HEADERS = {'ano final', 'fim', 'ate', 'ano ate', 'ano fim'}
@@ -69,25 +69,97 @@ def import_application_file(uploaded_file, apply=False, max_preview=40):
         result.skipped += 1
         return result
 
-    workbook = load_workbook(uploaded_file, read_only=True, data_only=True)
-    for sheet in workbook.worksheets:
-        rows = list(sheet.iter_rows(values_only=True))
-        if not rows:
-            continue
+    import pandas as pd
+    import numpy as np
 
-        header_index = find_header_index(rows)
-        if header_index is None:
-            continue
+    try:
+        xls = pd.ExcelFile(uploaded_file)
+        for sheet_name in xls.sheet_names:
+            df = pd.read_excel(xls, sheet_name=sheet_name, header=None)
+            if df.empty:
+                continue
 
-        headers = [normalize_header(value) for value in rows[header_index]]
-        mapping = map_headers(headers)
-        for row in rows[header_index + 1:]:
-            row_data = {
-                headers[index]: normalize_cell(value)
-                for index, value in enumerate(row)
-                if index < len(headers) and headers[index]
-            }
-            process_row(row_data, mapping, result, apply, max_preview)
+            rows_sample = df.iloc[:20].values.tolist()
+            cleaned_sample = [
+                [str(val).strip() if pd.notna(val) else '' for val in row]
+                for row in rows_sample
+            ]
+            header_index = find_header_index(cleaned_sample)
+
+            if header_index is not None:
+                headers = [normalize_header(str(val)) if pd.notna(val) else '' for val in df.iloc[header_index]]
+                mapping = map_headers(headers)
+
+                df_data = df.iloc[header_index + 1:].copy()
+                df_data.columns = headers
+
+                # ffill usa o nome de coluna real do mapeamento (ex: 'filtrar montadora')
+                brand_col = mapping.get('brand')
+                model_col = mapping.get('model')
+                if brand_col and brand_col in df_data.columns:
+                    df_data[brand_col] = df_data[brand_col].replace(r'^\s*$', np.nan, regex=True).ffill()
+                if model_col and model_col in df_data.columns:
+                    df_data[model_col] = df_data[model_col].replace(r'^\s*$', np.nan, regex=True).ffill()
+
+                for _, row in df_data.iterrows():
+                    row_data = {
+                        col: normalize_cell(val)
+                        for col, val in row.items()
+                        if col
+                    }
+                    process_row(row_data, mapping, result, apply, max_preview)
+            else:
+                dummy_headers = [
+                    'brand' if i == 0 else
+                    'model' if i == 1 else
+                    'engine' if i == 2 else
+                    'year_start' if i == 3 else
+                    'year_end' if i == 4 else
+                    'version' if i == 5 else
+                    'fuel' if i == 6 else
+                    f'part_col_{i}' if i >= 8 else ''
+                    for i in range(df.shape[1])
+                ]
+                
+                mapping = {
+                    'brand': 'brand',
+                    'model': 'model',
+                    'version': 'version',
+                    'engine': 'engine',
+                    'year': '',
+                    'year_start': 'year_start',
+                    'year_end': 'year_end',
+                    'fuel': 'fuel',
+                    'part': '',
+                    'part_columns': [f'part_col_{i}' for i in range(df.shape[1]) if i >= 8],
+                }
+
+                df_data = df.copy()
+                df_data.columns = dummy_headers
+
+                df_data['brand'] = df_data['brand'].replace(r'^\s*$', np.nan, regex=True).ffill()
+                df_data['model'] = df_data['model'].replace(r'^\s*$', np.nan, regex=True).ffill()
+
+                for _, row in df_data.iterrows():
+                    brand_val = str(row['brand']).strip() if pd.notna(row['brand']) else ''
+                    model_val = str(row['model']).strip() if pd.notna(row['model']) else ''
+                    
+                    if not brand_val or brand_val.lower() in ('nan', ''):
+                        continue
+                    if not model_val or model_val.lower() in ('nan', ''):
+                        continue
+                    if 'lista de' in brand_val.lower() or 'filtros' in brand_val.lower() or 'filtrar' in brand_val.lower():
+                        continue
+
+                    row_data = {}
+                    for col in dummy_headers:
+                        if col:
+                            val = row[col]
+                            row_data[col] = normalize_cell(val) if pd.notna(val) else ''
+                    process_row(row_data, mapping, result, apply, max_preview)
+    except Exception as e:
+        result.errors.append(f'Erro no processamento com Pandas: {e}')
+        result.skipped += 1
 
     return result
 
@@ -141,30 +213,52 @@ def rows_from_pdf_table(lines):
 
     headers = [normalize_header(value) for value in split_rows[header_index]]
     mapping = map_headers(headers)
-    rows = []
-    for columns in split_rows[header_index + 1:]:
-        if len([column for column in columns if column]) < 2:
-            continue
 
-        row_data = {
-            headers[index]: normalize_cell(value)
-            for index, value in enumerate(columns)
-            if index < len(headers) and headers[index]
-        }
-        if row_data:
-            rows.append((row_data, mapping))
+    data_rows = split_rows[header_index + 1:]
+    padded_rows = []
+    for r in data_rows:
+        if len([col for col in r if col]) < 2:
+            continue
+        row_padded = r + [''] * (len(headers) - len(r))
+        padded_rows.append(row_padded[:len(headers)])
+
+    if not padded_rows:
+        return []
+
+    import pandas as pd
+    df = pd.DataFrame(padded_rows, columns=headers)
+
+    for col in df.columns:
+        df[col] = df[col].apply(normalize_cell)
+
+    rows = []
+    for _, row in df.iterrows():
+        row_data = {col: val for col, val in row.items() if col}
+        rows.append((row_data, mapping))
     return rows
 
 
 def rows_from_pdf_key_values(lines):
-    rows = []
+    parsed_dicts = []
     for line in lines:
         row = parse_pdf_key_value_line(line)
-        if not row:
-            continue
-
-        headers = list(row)
-        rows.append((row, map_headers(headers)))
+        if row:
+            parsed_dicts.append(row)
+            
+    if not parsed_dicts:
+        return []
+        
+    import pandas as pd
+    df = pd.DataFrame(parsed_dicts)
+    df = df.fillna('')
+    for col in df.columns:
+        df[col] = df[col].apply(normalize_cell)
+        
+    rows = []
+    for _, row in df.iterrows():
+        row_dict = row.to_dict()
+        headers = list(row_dict.keys())
+        rows.append((row_dict, map_headers(headers)))
     return rows
 
 
@@ -194,11 +288,25 @@ def normalize_pdf_line(line):
     return ' '.join((line or '').replace('\xa0', ' ').split())
 
 
+def header_contains_candidate(normalized_header, candidates):
+    """Retorna True se o header normalizado bate com qualquer candidato (exato ou por contencao)."""
+    normalized_candidates = {normalize_header(c) for c in candidates}
+    if normalized_header in normalized_candidates:
+        return True
+    return any(cand in normalized_header for cand in normalized_candidates if len(cand) > 3)
+
+
 def find_header_index(rows):
+    all_vehicle_candidates = MODEL_HEADERS | BRAND_HEADERS
     for index, row in enumerate(rows[:20]):
-        headers = {normalize_header(value) for value in row}
-        has_vehicle_columns = headers & (MODEL_HEADERS | BRAND_HEADERS)
-        has_application_columns = headers & PART_HEADERS or len([header for header in headers if header]) >= 5
+        normalized = [normalize_header(value) for value in row if value]
+        has_vehicle_columns = any(
+            header_contains_candidate(h, all_vehicle_candidates) for h in normalized
+        )
+        has_application_columns = (
+            any(header_contains_candidate(h, PART_HEADERS) for h in normalized)
+            or len(normalized) >= 5
+        )
         if has_vehicle_columns and has_application_columns:
             return index
     return None
@@ -356,8 +464,13 @@ def parse_year(value):
 
 def first_matching_header(headers, candidates):
     normalized_candidates = {normalize_header(candidate) for candidate in candidates}
+    # 1. correspondencia exata
     for header in headers:
         if header in normalized_candidates:
+            return header
+    # 2. correspondencia por contencao (ex: 'filtrar montadora' contem 'montadora')
+    for header in headers:
+        if any(cand in header for cand in normalized_candidates if len(cand) > 3):
             return header
     return ''
 

@@ -1,6 +1,8 @@
 from django.test import TestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from unittest.mock import patch
+import io
+import pandas as pd
 
 from .models import Category, Part, Vehicle
 from .application_importer import import_application_file
@@ -101,6 +103,61 @@ class PdfApplicationImportTests(TestCase):
         with patch('catalog.application_importer.extract_pdf_text', return_value=pdf_text):
             result = import_application_file(uploaded, apply=True)
 
+        self.assertEqual(result.rows, 1)
+        self.assertEqual(result.linked, 1)
+        self.assertIn(vehicle, part.compatible_vehicles.all())
+
+
+class ExcelApplicationImportTests(TestCase):
+    def test_excel_with_headers(self):
+        part = Part.objects.create(category='outro', name='Filtro de oleo', code='PSL560')
+        vehicle = Vehicle.objects.create(
+            brand='Volkswagen',
+            model='Voyage',
+            version='Voyage 1.6 Flex',
+            year=2020,
+            engine='1.6',
+        )
+        
+        df = pd.DataFrame([
+            ['codigo', 'marca', 'modelo', 'motor', 'ano'],
+            ['PSL560', 'Volkswagen', 'Voyage', '1.6', '2020']
+        ])
+        
+        out = io.BytesIO()
+        df.to_excel(out, index=False, header=False)
+        out.seek(0)
+        
+        uploaded = SimpleUploadedFile('aplicacao.xlsx', out.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        
+        result = import_application_file(uploaded, apply=True)
+        self.assertEqual(result.rows, 1)
+        self.assertEqual(result.linked, 1)
+        self.assertIn(vehicle, part.compatible_vehicles.all())
+
+    def test_excel_without_headers_positional(self):
+        part = Part.objects.create(category='outro', name='Filtro de oleo', code='PSL560')
+        vehicle = Vehicle.objects.create(
+            brand='Fiat',
+            model='Fiorino',
+            version='147',
+            year=1985,
+            engine='1.3 8V',
+            fuel='Gasolina'
+        )
+        
+        df = pd.DataFrame([
+            ['Filtros Tecfil - Lista de Aplicações', '', '', '', '', '', '', '', ''],
+            ['Fiat', 'Fiorino', '1.3 8V', 1980, 1988, '147', 'Gasolina', 'W', 'PSL560']
+        ])
+        
+        out = io.BytesIO()
+        df.to_excel(out, index=False, header=False)
+        out.seek(0)
+        
+        uploaded = SimpleUploadedFile('aplicacao.xlsx', out.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        
+        result = import_application_file(uploaded, apply=True)
         self.assertEqual(result.rows, 1)
         self.assertEqual(result.linked, 1)
         self.assertIn(vehicle, part.compatible_vehicles.all())

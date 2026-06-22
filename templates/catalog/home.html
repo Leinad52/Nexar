@@ -31,7 +31,8 @@
     </div>
   </section>
 
-  {% if vehicles %}
+  {% if not selected_vehicle %}
+{% if vehicles %}
     <section class="panel search-results">
       <div class="section-title">
         <h2>Modelos encontrados</h2>
@@ -57,8 +58,10 @@
       <span>Nenhum modelo encontrado para "{{ form.q.value }}".</span>
     </section>
   {% endif %}
+{% endif %}
 
-  {% if selected_vehicle %}
+  
+{% if selected_vehicle %}
     <section class="results">
       <article class="panel vehicle">
         <span class="eyebrow">Modelo selecionado</span>
@@ -86,7 +89,7 @@
             autocomplete="off"
           >
           <small class="search-hint" data-parts-count></small>
-          <div class="part-list">
+          <div class="parts-container"><div class="part-list">
             {% for part in parts %}
               <article class="part-row" data-part-row>
                 <div>
@@ -100,7 +103,7 @@
                 </div>
               </article>
             {% endfor %}
-          </div>
+                    </div></div>
         {% else %}
           <p class="empty">Esse modelo ainda nao tem pecas vinculadas. Vincule pecas a ele no painel.</p>
         {% endif %}
