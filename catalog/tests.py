@@ -6,6 +6,7 @@ import pandas as pd
 
 from .models import Category, Part, Vehicle
 from .application_importer import import_application_file
+from .xml_importer import import_parts_file
 
 
 class VehicleSearchTests(TestCase):
@@ -66,6 +67,68 @@ class BulkCompatibilityTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn(voyage, part.compatible_vehicles.all())
+
+
+class XmlImportTests(TestCase):
+    def test_nfe_product_description_with_packaging_dash_keeps_full_name(self):
+        xml = b'''<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe>
+      <det nItem="1">
+        <prod>
+          <cProd>01040101210</cProd>
+          <cEAN>17908539000426</cEAN>
+          <xProd>RALOY ULTRA SYNTH SAE 5W40 API SN - 24/1</xProd>
+          <NCM>27101932</NCM>
+          <uCom>LT</uCom>
+          <qCom>24.0000</qCom>
+          <vUnCom>35.90</vUnCom>
+          <vProd>861.60</vProd>
+        </prod>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>'''
+        uploaded = SimpleUploadedFile('nova_empresa.xml', xml, content_type='application/xml')
+
+        result = import_parts_file(uploaded)
+
+        self.assertEqual(result.created, 1)
+        part = Part.objects.get(code='01040101210')
+        self.assertEqual(part.name, 'RALOY ULTRA SYNTH SAE 5W40 API SN - 24/1')
+        self.assertEqual(part.category, 'oleo')
+        self.assertEqual(part.barcode, '17908539000426')
+        self.assertEqual(str(part.last_purchase_quantity), '24.0000')
+        self.assertEqual(str(part.last_purchase_unit_price), '35.9000')
+        self.assertEqual(str(part.last_purchase_total), '861.60')
+
+    def test_nfe_pasted_from_browser_message_is_accepted(self):
+        xml = b'''This XML file does not appear to have any style information associated with it.
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe>
+      <det nItem="1">
+        <prod>
+          <cProd>01040101250</cProd>
+          <xProd>RALOY SYNTH PLUS SAE 0W20 API SP - 24/1</xProd>
+          <NCM>27101932</NCM>
+          <uCom>LT</uCom>
+          <qCom>12.0000</qCom>
+          <vUnCom>37.83</vUnCom>
+          <vProd>453.96</vProd>
+        </prod>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>'''
+        uploaded = SimpleUploadedFile('copiado_do_navegador.xml', xml, content_type='application/xml')
+
+        result = import_parts_file(uploaded)
+
+        self.assertEqual(result.created, 1)
+        self.assertFalse(result.errors)
+        self.assertTrue(Part.objects.filter(code='01040101250').exists())
 
 
 class PdfApplicationImportTests(TestCase):
@@ -156,6 +219,32 @@ class ExcelApplicationImportTests(TestCase):
         out.seek(0)
         
         uploaded = SimpleUploadedFile('aplicacao.xlsx', out.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        
+        result = import_application_file(uploaded, apply=True)
+        self.assertEqual(result.rows, 1)
+        self.assertEqual(result.linked, 1)
+        self.assertIn(vehicle, part.compatible_vehicles.all())
+
+    def test_excel_with_empty_cells_handles_nan_properly(self):
+        part = Part.objects.create(category='outro', name='Filtro de oleo', code='PSL560')
+        vehicle = Vehicle.objects.create(
+            brand='Fiat',
+            model='Marea',
+            version='',
+            year=2000,
+            engine='1.8',
+        )
+        
+        df = pd.DataFrame([
+            ['codigo', 'marca', 'modelo', 'versao', 'motor', 'ano'],
+            ['PSL560', 'Fiat', 'Marea', None, '1.8', 2000]
+        ])
+        
+        out = io.BytesIO()
+        df.to_excel(out, index=False, header=False)
+        out.seek(0)
+        
+        uploaded = SimpleUploadedFile('aplicacao_empty.xlsx', out.read(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         
         result = import_application_file(uploaded, apply=True)
         self.assertEqual(result.rows, 1)

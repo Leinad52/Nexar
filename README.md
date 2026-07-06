@@ -191,11 +191,44 @@ O fluxo recomendado e:
 2. Confira quais pecas e modelos foram encontrados.
 3. Se estiver certo, envie o mesmo arquivo e clique em "Aplicar vinculos".
 
-O importador tenta reconhecer colunas comuns de peca e veiculo, como `codigo`, `peca`, `marca`, `modelo`, `versao`, `motor`, `ano`, `ano inicial` e `ano final`. Ele tambem aceita tabelas largas, onde cada linha representa um carro e as colunas seguintes trazem codigos de pecas.
+O importador usa `pandas` para ler planilhas Excel. Ele tenta reconhecer colunas comuns de peca e veiculo, como `codigo`, `peca`, `marca`, `modelo`, `versao`, `motor`, `ano`, `ano inicial` e `ano final`. Ele tambem aceita tabelas largas, onde cada linha representa um carro e as colunas seguintes trazem codigos de pecas.
+
+Quando a planilha nao tem cabecalhos reconheciveis (como a tabela Tecfil), o importador usa mapeamento posicional das colunas:
+
+- Coluna 0: marca (montadora)
+- Coluna 1: modelo
+- Coluna 2: motor
+- Coluna 3: ano inicial
+- Coluna 4: ano final
+- Coluna 5: versao
+- Coluna 6: combustivel
+- Colunas 8 em diante: codigos de pecas
+
+O `pandas` tambem propaga automaticamente valores de marca e modelo para baixo (forward fill), preenchendo celulas vazias que herdam o valor da linha anterior, como e comum em planilhas de catalogo.
 
 Para PDF, o arquivo precisa ter texto extraivel. Se o PDF for uma imagem escaneada, gere uma versao com OCR ou envie a planilha original.
 
 Observacao: a tela "Importar PDF" em `/painel/pecas/importar-pdf/` ainda e apenas um placeholder para importacao futura de catalogos de pecas. O fluxo funcional hoje para aplicacoes/compatibilidades e "Vincular pecas por PDF".
+
+### Importando da pasta aplicacoes
+
+Coloque arquivos `.xlsx`, `.xlsm` ou `.pdf` de aplicacao na pasta `aplicações/` na raiz do projeto. Depois rode:
+
+```bash
+python manage.py import_applications
+```
+
+Isso faz uma pre-visualizacao. Para aplicar os vinculos no banco:
+
+```bash
+python manage.py import_applications --apply
+```
+
+Para importar um arquivo especifico:
+
+```bash
+python manage.py import_applications --file aplicações.xlsx --apply
+```
 
 ## Importando modelos pela FIPE
 

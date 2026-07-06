@@ -227,10 +227,12 @@ def merge_application_imports(files, apply=False):
         final_result.files += imported.files
         final_result.rows += imported.rows
         final_result.linked += imported.linked
+        final_result.already_linked += imported.already_linked
         final_result.skipped += imported.skipped
         final_result.errors.extend([f'{uploaded_file.name}: {error}' for error in imported.errors])
         final_result.preview.extend(imported.preview)
     return final_result
+
 
 
 @staff_required

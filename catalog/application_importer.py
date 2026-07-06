@@ -1,6 +1,8 @@
 import re
 import unicodedata
 from dataclasses import dataclass
+import pandas as pd
+import numpy as np
 
 from django.db.models import Q
 from openpyxl import load_workbook
@@ -14,6 +16,7 @@ class ApplicationImportResult:
     files: int = 0
     rows: int = 0
     linked: int = 0
+    already_linked: int = 0
     skipped: int = 0
     errors: list[str] = None
     preview: list[dict] = None
@@ -68,9 +71,6 @@ def import_application_file(uploaded_file, apply=False, max_preview=40):
         result.errors.append('Formato nao suportado. Envie PDF, XLSX ou XLSM.')
         result.skipped += 1
         return result
-
-    import pandas as pd
-    import numpy as np
 
     try:
         xls = pd.ExcelFile(uploaded_file)
@@ -225,7 +225,6 @@ def rows_from_pdf_table(lines):
     if not padded_rows:
         return []
 
-    import pandas as pd
     df = pd.DataFrame(padded_rows, columns=headers)
 
     for col in df.columns:
@@ -248,7 +247,6 @@ def rows_from_pdf_key_values(lines):
     if not parsed_dicts:
         return []
         
-    import pandas as pd
     df = pd.DataFrame(parsed_dicts)
     df = df.fillna('')
     for col in df.columns:
@@ -366,10 +364,33 @@ def process_row(row, mapping, result, apply, max_preview):
         result.errors.append(f'Nenhum modelo encontrado para: {query}')
         return
 
-    if apply:
-        for part in parts:
-            part.compatible_vehicles.add(*vehicles)
-        result.linked += len(parts) * len(vehicles)
+    new_vehicles_count = 0
+    already_linked_count = 0
+    preview_new_vehicles = []
+    preview_existing_vehicles = []
+
+    for part in parts:
+        existing_ids = set(part.compatible_vehicles.filter(id__in=[v.id for v in vehicles]).values_list('id', flat=True))
+        new_vehicles = [v for v in vehicles if v.id not in existing_ids]
+        existing_vehicles = [v for v in vehicles if v.id in existing_ids]
+
+        if apply:
+            if new_vehicles:
+                part.compatible_vehicles.add(*new_vehicles)
+            result.linked += len(new_vehicles)
+        else:
+            result.linked += len(new_vehicles)
+
+        result.already_linked += len(existing_vehicles)
+        new_vehicles_count += len(new_vehicles)
+        already_linked_count += len(existing_vehicles)
+
+        for nv in new_vehicles:
+            if nv not in preview_new_vehicles:
+                preview_new_vehicles.append(nv)
+        for ev in existing_vehicles:
+            if ev not in preview_existing_vehicles:
+                preview_existing_vehicles.append(ev)
 
     if len(result.preview) < max_preview:
         result.preview.append(
@@ -378,6 +399,10 @@ def process_row(row, mapping, result, apply, max_preview):
                 'query': query,
                 'vehicles': vehicles[:6],
                 'vehicle_count': len(vehicles),
+                'new_vehicles': preview_new_vehicles[:6],
+                'existing_vehicles': preview_existing_vehicles[:6],
+                'new_count': new_vehicles_count,
+                'existing_count': already_linked_count,
             }
         )
 
@@ -486,7 +511,7 @@ def dedupe_preserving_order(values):
 
 
 def normalize_cell(value):
-    if value is None:
+    if pd.isna(value):
         return ''
     if isinstance(value, float) and value.is_integer():
         return str(int(value))

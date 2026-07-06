@@ -1,5 +1,6 @@
 import csv
 import io
+import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from xml.etree import ElementTree
@@ -30,6 +31,7 @@ def import_parts_file(uploaded_file):
 
 
 CATEGORY_RULES = [
+    ('oleo', 'Oleo do motor', ['OLEO', 'LUBRIFICANTE', 'SAE ', 'API ', 'SYNTH', 'SEMI SINTETICO', 'SINTETICO']),
     ('filtro_ar', 'Filtro de ar', ['FILTRO AR', 'FILTRO DE AR']),
     ('filtro_oleo', 'Filtro de oleo', ['FILTRO OLEO', 'FILTRO DE OLEO']),
     ('pastilha_freio', 'Pastilha de freio', ['PASTILHA']),
@@ -52,10 +54,10 @@ CATEGORY_RULES = [
 
 def import_nfe_xml(uploaded_file):
     result = XmlImportResult()
-    root = ElementTree.parse(uploaded_file).getroot()
+    root = parse_xml_root(uploaded_file)
 
-    for item in root.findall('.//nfe:det', NFE_NS):
-        product = item.find('nfe:prod', NFE_NS)
+    for item in find_descendants(root, 'det'):
+        product = find_child(item, 'prod')
         if product is None:
             result.skipped += 1
             continue
@@ -73,6 +75,35 @@ def import_nfe_xml(uploaded_file):
             result.errors.append(str(error))
 
     return result
+
+
+def parse_xml_root(uploaded_file):
+    try:
+        return ElementTree.parse(uploaded_file).getroot()
+    except ElementTree.ParseError:
+        if hasattr(uploaded_file, 'seek'):
+            uploaded_file.seek(0)
+        raw = uploaded_file.read()
+        text_content = decode_csv(raw if isinstance(raw, bytes) else str(raw).encode())
+        xml_start = text_content.find('<')
+        if xml_start > 0:
+            text_content = text_content[xml_start:]
+        return ElementTree.fromstring(text_content)
+
+
+def find_descendants(parent, tag):
+    return [element for element in parent.iter() if local_name(element.tag) == tag]
+
+
+def find_child(parent, tag):
+    for child in list(parent):
+        if local_name(child.tag) == tag:
+            return child
+    return None
+
+
+def local_name(tag):
+    return str(tag).rsplit('}', 1)[-1]
 
 
 def update_or_create_xml_part(imported, defaults):
@@ -225,9 +256,17 @@ def parse_product(product):
 def split_code_and_name(description, fallback_code):
     if '-' in description:
         code, name = description.split('-', 1)
-        return code.strip().upper(), clean_name(name)
+        if looks_like_reference_code(code):
+            return code.strip().upper(), clean_name(name)
 
     return fallback_code.strip().upper(), clean_name(description)
+
+
+def looks_like_reference_code(value):
+    value = clean_name(value)
+    if not value or ' ' in value or len(value) > 24:
+        return False
+    return bool(re.fullmatch(r'[A-Z0-9][A-Z0-9./_]*', value))
 
 
 def clean_name(value):
@@ -264,7 +303,7 @@ def decimal_or_none(value):
 
 
 def text(parent, tag):
-    child = parent.find(f'nfe:{tag}', NFE_NS)
+    child = find_child(parent, tag)
     return child.text.strip() if child is not None and child.text else ''
 
 
