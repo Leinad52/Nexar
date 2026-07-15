@@ -250,3 +250,46 @@ class ExcelApplicationImportTests(TestCase):
         self.assertEqual(result.rows, 1)
         self.assertEqual(result.linked, 1)
         self.assertIn(vehicle, part.compatible_vehicles.all())
+
+
+class AdvancedFilterSearchTests(TestCase):
+    def setUp(self):
+        Vehicle.objects.create(
+            brand='Fiat',
+            model='Palio',
+            version='ELX',
+            year=2010,
+            engine='1.0',
+            fuel='Flex',
+        )
+        Vehicle.objects.create(
+            brand='Volkswagen',
+            model='Voyage',
+            version='Comfortline',
+            year=2020,
+            engine='1.6',
+            fuel='Flex',
+        )
+
+    def test_filter_by_brand(self):
+        response = self.client.get('/', {'filter_brand': 'Fiat'})
+        self.assertContains(response, 'ELX')
+        self.assertNotContains(response, 'Comfortline')
+
+    def test_filter_by_multiple_fields(self):
+        response = self.client.get('/', {
+            'filter_brand': 'Fiat',
+            'filter_year': '2010',
+            'filter_engine': '1.0',
+            'filter_fuel': 'Flex',
+        })
+        self.assertContains(response, 'ELX')
+        self.assertNotContains(response, 'Comfortline')
+
+    def test_filter_no_results(self):
+        response = self.client.get('/', {
+            'filter_brand': 'Fiat',
+            'filter_year': '2020',
+        })
+        self.assertContains(response, 'Nenhum veículo encontrado com os filtros selecionados.')
+

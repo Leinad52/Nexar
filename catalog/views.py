@@ -36,10 +36,75 @@ def home(request):
         if query:
             vehicles = search_vehicles(query)
 
+    # Advanced filter search
+    filter_brand = request.GET.get('filter_brand', '').strip()
+    filter_model = request.GET.get('filter_model', '').strip()
+    filter_engine = request.GET.get('filter_engine', '').strip()
+    filter_fuel = request.GET.get('filter_fuel', '').strip()
+    filter_year = request.GET.get('filter_year', '').strip()
+    filtered_vehicles = []
+    filter_active = any([filter_brand, filter_model, filter_engine, filter_fuel, filter_year])
+
+    if filter_active and not selected_vehicle:
+        qs = Vehicle.objects.all()
+        if filter_brand:
+            qs = qs.filter(brand__iexact=filter_brand)
+        if filter_model:
+            qs = qs.filter(model__icontains=filter_model)
+        if filter_engine:
+            qs = qs.filter(engine__iexact=filter_engine)
+        if filter_fuel:
+            qs = qs.filter(fuel__iexact=filter_fuel)
+        if filter_year:
+            qs = qs.filter(year=filter_year)
+        filtered_vehicles = list(qs[:80])
+
+    # Distinct values for filter dropdowns
+    brands = list(
+        Vehicle.objects.exclude(brand='')
+        .values_list('brand', flat=True)
+        .distinct()
+        .order_by('brand')
+    )
+    engines = list(
+        Vehicle.objects.exclude(engine='')
+        .values_list('engine', flat=True)
+        .distinct()
+        .order_by('engine')
+    )
+    fuels = list(
+        Vehicle.objects.exclude(fuel='')
+        .values_list('fuel', flat=True)
+        .distinct()
+        .order_by('fuel')
+    )
+    years = list(
+        Vehicle.objects.exclude(year=0)
+        .values_list('year', flat=True)
+        .distinct()
+        .order_by('-year')
+    )
+
     return render(
         request,
         'catalog/home.html',
-        {'form': form, 'vehicles': vehicles, 'selected_vehicle': selected_vehicle, 'parts': parts},
+        {
+            'form': form,
+            'vehicles': vehicles,
+            'selected_vehicle': selected_vehicle,
+            'parts': parts,
+            'brands': brands,
+            'engines': engines,
+            'fuels': fuels,
+            'years': years,
+            'filtered_vehicles': filtered_vehicles,
+            'filter_active': filter_active,
+            'filter_brand': filter_brand,
+            'filter_model': filter_model,
+            'filter_engine': filter_engine,
+            'filter_fuel': filter_fuel,
+            'filter_year': filter_year,
+        },
     )
 
 

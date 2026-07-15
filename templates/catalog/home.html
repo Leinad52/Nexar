@@ -111,6 +111,97 @@
     </section>
   {% endif %}
 
+  {% if not selected_vehicle %}
+  <section class="panel advanced-filter-panel" id="busca-avancada">
+    <div class="filter-header">
+      <span class="eyebrow">BUSCA AVANÇADA</span>
+      <h2>Pesquisar por Características</h2>
+      <p class="filter-subtitle">Selecione as características do veículo para encontrar modelos compatíveis.</p>
+    </div>
+
+    <form class="filter-grid" method="get" id="advancedFilterForm">
+      <div class="filter-field">
+        <label for="filter_brand">Marca / Montadora</label>
+        <select name="filter_brand" id="filter_brand">
+          <option value="">Todas as marcas</option>
+          {% for brand in brands %}
+            <option value="{{ brand }}" {% if filter_brand == brand %}selected{% endif %}>{{ brand }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter_model">Modelo</label>
+        <input type="text" name="filter_model" id="filter_model" value="{{ filter_model }}" placeholder="Ex: Voyage, Onix, Corolla" autocomplete="off">
+      </div>
+
+      <div class="filter-field">
+        <label for="filter_engine">Motor</label>
+        <select name="filter_engine" id="filter_engine">
+          <option value="">Todos os motores</option>
+          {% for engine in engines %}
+            <option value="{{ engine }}" {% if filter_engine == engine %}selected{% endif %}>{{ engine }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter_fuel">Combustível</label>
+        <select name="filter_fuel" id="filter_fuel">
+          <option value="">Todos</option>
+          {% for fuel in fuels %}
+            <option value="{{ fuel }}" {% if filter_fuel == fuel %}selected{% endif %}>{{ fuel }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter_year">Ano</label>
+        <select name="filter_year" id="filter_year">
+          <option value="">Todos os anos</option>
+          {% for year in years %}
+            <option value="{{ year }}" {% if filter_year|stringformat:"d" == year|stringformat:"d" %}selected{% endif %}>{{ year }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-field filter-actions">
+        <button type="submit">Filtrar veículos</button>
+        <a class="button ghost" href="{% url 'home' %}#busca-avancada">Limpar</a>
+      </div>
+    </form>
+
+    {% if filter_active %}
+      <div class="filter-results">
+        {% if filtered_vehicles %}
+          <div class="section-title">
+            <h3>Veículos encontrados</h3>
+            <span>{{ filtered_vehicles|length }} resultado(s)</span>
+          </div>
+          <div class="table-list">
+            {% for vehicle in filtered_vehicles %}
+              <div class="table-row with-action">
+                <div>
+                  <strong>{{ vehicle.brand }} {{ vehicle.model }}</strong>
+                  <span>{{ vehicle.version }} | {% if vehicle.year %}{{ vehicle.year }}{% else %}ano nao especificado{% endif %} | {{ vehicle.engine|default:'motor nao informado' }}</span>
+                  {% if vehicle.fuel or vehicle.fipe_code %}
+                    <small>{{ vehicle.fuel|default:'combustivel nao informado' }} | FIPE: {{ vehicle.fipe_code|default:'nao vinculada' }}</small>
+                  {% endif %}
+                </div>
+                <a class="button" href="?vehicle={{ vehicle.pk }}">Selecionar</a>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="filter-empty">
+            <p>Nenhum veículo encontrado com os filtros selecionados.</p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <script>
     const partsSearch = document.querySelector('[data-parts-search]');
     const partsCount = document.querySelector('[data-parts-count]');
@@ -147,5 +238,15 @@
       });
       updatePartsList();
     }
+
+    /* Scroll to filter results if filter is active */
+    {% if filter_active %}
+      document.addEventListener('DOMContentLoaded', function() {
+        const results = document.querySelector('.filter-results');
+        if (results) {
+          results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    {% endif %}
   </script>
 {% endblock %}
