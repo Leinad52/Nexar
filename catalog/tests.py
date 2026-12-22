@@ -39,6 +39,61 @@ class PartCategoryFilterTests(TestCase):
         self.assertContains(response, 'FAP123')
         self.assertNotContains(response, 'PD60')
 
+    def test_dashboard_and_category_list_render_category_search_links(self):
+        cat = Category.objects.create(name='Bieleta', slug='bieleta')
+        Part.objects.create(category='bieleta', name='Bieleta Dianteira', code='BLT10')
+
+        session = self.client.session
+        session['staff_unlocked'] = True
+        session.save()
+
+        # Dashboard check
+        dash_res = self.client.get('/painel/', HTTP_HOST='127.0.0.1')
+        self.assertContains(dash_res, '/painel/pecas/?category=bieleta')
+
+        # Category list check
+        cat_list_res = self.client.get('/painel/categorias/', HTTP_HOST='127.0.0.1')
+        self.assertContains(cat_list_res, '/painel/pecas/?category=bieleta')
+
+    def test_part_list_filters_by_category_name_or_slug(self):
+        Category.objects.create(name='Oleo do motor', slug='oleo')
+        Part.objects.create(category='Oleo do motor', name='Oleo 5W30', code='OIL5W30')
+
+        session = self.client.session
+        session['staff_unlocked'] = True
+        session.save()
+
+        # Filter by slug 'oleo'
+        response_slug = self.client.get('/painel/pecas/', {'category': 'oleo'}, HTTP_HOST='127.0.0.1')
+        self.assertContains(response_slug, 'OIL5W30')
+
+        # Filter by name 'Oleo do motor'
+        response_name = self.client.get('/painel/pecas/', {'category': 'Oleo do motor'}, HTTP_HOST='127.0.0.1')
+        self.assertContains(response_name, 'OIL5W30')
+
+
+class StaffDashboardCompatibilitySummaryTests(TestCase):
+    def test_dashboard_shows_vehicle_counts_by_linked_parts(self):
+        without_parts = Vehicle.objects.create(brand='Fiat', model='Uno', version='Mille', year=2010)
+        under_limit = Vehicle.objects.create(brand='Ford', model='Ka', version='SE', year=2018)
+        over_limit = Vehicle.objects.create(brand='Honda', model='Civic', version='EX', year=2020)
+
+        first_part = Part.objects.create(category='outro', name='Filtro', code='UNDER-1')
+        first_part.compatible_vehicles.add(under_limit)
+        for index in range(51):
+            part = Part.objects.create(category='outro', name=f'Peça {index}', code=f'OVER-{index}')
+            part.compatible_vehicles.add(over_limit)
+
+        session = self.client.session
+        session['staff_unlocked'] = True
+        session.save()
+        response = self.client.get('/painel/', HTTP_HOST='127.0.0.1')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['vehicles_without_parts'], 1)
+        self.assertEqual(response.context['vehicles_with_less_than_50_parts'], 2)
+        self.assertEqual(response.context['vehicles_with_more_than_50_parts'], 1)
+
 
 class BulkCompatibilityTests(TestCase):
     def test_bulk_compatibility_links_part_to_matching_vehicles(self):
@@ -292,4 +347,3 @@ class AdvancedFilterSearchTests(TestCase):
             'filter_year': '2020',
         })
         self.assertContains(response, 'Nenhum veículo encontrado com os filtros selecionados.')
-

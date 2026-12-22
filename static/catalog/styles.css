@@ -277,6 +277,17 @@ button:focus-visible,
   color: var(--text);
 }
 
+.category-link {
+  color: var(--text);
+  text-decoration: none;
+  transition: color 0.15s ease, text-decoration 0.15s ease;
+}
+
+.category-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 .danger-link {
   color: var(--danger);
   font-weight: 800;
@@ -659,6 +670,103 @@ dd {
   color: rgba(255, 255, 255, 0.8);
 }
 
+.compatibility-summary {
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  margin: 0 0 18px;
+  background: var(--surface);
+  box-shadow: 0 20px 55px var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.compatibility-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid var(--row-border);
+}
+
+.compatibility-summary-head .eyebrow {
+  color: var(--accent);
+}
+
+.compatibility-summary-head h2 {
+  margin: 5px 0 0;
+  font-size: 1.3rem;
+}
+
+.compatibility-summary-head p {
+  max-width: 330px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.compatibility-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.compatibility-card {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-height: 128px;
+  padding: 20px 24px 22px;
+  border-right: 1px solid var(--row-border);
+  background: linear-gradient(135deg, var(--surface-soft), transparent 75%);
+}
+
+.compatibility-card:last-child {
+  border-right: 0;
+}
+
+.compatibility-card-label {
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+
+.compatibility-card strong {
+  font-size: clamp(2.2rem, 4vw, 3.25rem);
+  line-height: 1;
+  color: var(--text);
+}
+
+.compatibility-card small {
+  color: var(--muted);
+}
+
+.compatibility-card.is-unlinked {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+
+.compatibility-card.is-unlinked strong {
+  color: var(--primary);
+}
+
+.compatibility-card.is-under-limit {
+  background: var(--surface-soft);
+}
+
+.compatibility-card.is-under-limit .compatibility-card-label {
+  color: var(--text);
+}
+
+.compatibility-card.is-over-limit {
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface-soft) 70%);
+}
+
+.compatibility-card.is-over-limit strong {
+  color: var(--dark-soft);
+}
+
 .action-menu {
   min-width: min(100%, 280px);
   position: relative;
@@ -990,6 +1098,7 @@ dd {
   .results,
   .admin-grid,
   .admin-grid.three-columns,
+  .compatibility-metrics,
   .search-row,
   .code-search,
   .list-search,
@@ -1009,10 +1118,26 @@ dd {
   .section-title,
   .part-row,
   .dashboard-head,
+  .compatibility-summary-head,
   .product-code-row,
   .table-row.with-action {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .compatibility-summary-head p {
+    max-width: none;
+    text-align: left;
+  }
+
+  .compatibility-card,
+  .compatibility-card:last-child {
+    border-right: 0;
+    border-bottom: 1px solid var(--row-border);
+  }
+
+  .compatibility-card:last-child {
+    border-bottom: 0;
   }
 
   .code-box,

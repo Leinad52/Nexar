@@ -22,6 +22,33 @@
     </details>
   </section>
 
+  <section class="compatibility-summary" aria-labelledby="compatibility-summary-title">
+    <header class="compatibility-summary-head">
+      <div>
+        <span class="eyebrow">Acompanhamento</span>
+        <h2 id="compatibility-summary-title">Cobertura dos modelos</h2>
+      </div>
+      <p>Veja rapidamente onde priorizar novos vínculos de peças.</p>
+    </header>
+    <div class="compatibility-metrics">
+      <article class="compatibility-card is-unlinked">
+        <span class="compatibility-card-label">Sem peças vinculadas</span>
+        <strong>{{ vehicles_without_parts }}</strong>
+        <small>modelos para priorizar</small>
+      </article>
+      <article class="compatibility-card is-under-limit">
+        <span class="compatibility-card-label">Menos de 50 peças</span>
+        <strong>{{ vehicles_with_less_than_50_parts }}</strong>
+        <small>inclui os que estão sem vínculo</small>
+      </article>
+      <article class="compatibility-card is-over-limit">
+        <span class="compatibility-card-label">Mais de 50 peças</span>
+        <strong>{{ vehicles_with_more_than_50_parts }}</strong>
+        <small>modelos com ampla cobertura</small>
+      </article>
+    </div>
+  </section>
+
   <section class="admin-grid three-columns">
     <article class="panel">
       <div class="section-title">
@@ -32,7 +59,7 @@
         {% for category in categories %}
           <div class="table-row with-action">
             <div>
-              <strong>{{ category.name }}</strong>
+              <strong><a class="category-link" href="{% url 'part_list' %}?category={{ category.slug }}">{{ category.name }}</a></strong>
               <span>{{ category.slug }}</span>
             </div>
             <div class="row-actions">

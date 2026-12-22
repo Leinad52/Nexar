@@ -9,7 +9,7 @@
     {% for category in categories %}
       <div class="table-row with-action">
         <div>
-          <strong>{{ category.name }}</strong>
+          <strong><a class="category-link" href="{% url 'part_list' %}?category={{ category.slug }}">{{ category.name }}</a></strong>
           <span>{{ category.slug }}</span>
         </div>
         <div class="row-actions">

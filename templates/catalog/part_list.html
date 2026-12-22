@@ -20,7 +20,7 @@
       <div class="table-row with-action">
         <div>
           <strong>{{ part.brand }} {{ part.code }}</strong>
-          <span>{{ part.name }} | {{ part.category_label }}</span>
+          <span>{{ part.name }} | <a class="category-link" href="{% url 'part_list' %}?category={{ part.category }}">{{ part.category_label }}</a></span>
           {% if part.barcode or part.ncm %}
             <small>EAN: {{ part.barcode|default:'nao informado' }} | NCM: {{ part.ncm|default:'nao informado' }}</small>
           {% endif %}

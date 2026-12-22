@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -145,6 +145,12 @@ def staff_dashboard(request):
     categories = Category.objects.all()
     vehicles = Vehicle.objects.all()
     parts = Part.objects.prefetch_related('compatible_vehicles')
+    vehicle_part_counts = vehicles.annotate(part_count=Count('compatible_parts'))
+    compatibility_summary = vehicle_part_counts.aggregate(
+        vehicles_without_parts=Count('pk', filter=Q(part_count=0)),
+        vehicles_with_less_than_50_parts=Count('pk', filter=Q(part_count__lt=50)),
+        vehicles_with_more_than_50_parts=Count('pk', filter=Q(part_count__gt=50)),
+    )
     return render(
         request,
         'catalog/staff_dashboard.html',
@@ -155,6 +161,7 @@ def staff_dashboard(request):
             'category_count': categories.count(),
             'vehicle_count': vehicles.count(),
             'part_count': parts.count(),
+            **compatibility_summary,
         },
     )
 
@@ -411,7 +418,11 @@ def part_list(request):
             | Q(notes__icontains=query)
         )
     if category:
-        parts = parts.filter(category=category)
+        cat_obj = Category.objects.filter(Q(slug=category) | Q(name__iexact=category)).first()
+        if cat_obj:
+            parts = parts.filter(Q(category=cat_obj.slug) | Q(category__iexact=cat_obj.name) | Q(category=category))
+        else:
+            parts = parts.filter(Q(category=category) | Q(category__iexact=category))
 
     return render(
         request,
